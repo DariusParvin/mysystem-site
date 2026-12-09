@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mysystem: chess game analysis</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23ef7a2a'/%3E%3Cpath d='M2 11 L6 7 L9 9 L14 4' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<script>document.documentElement.dataset.theme = localStorage.getItem('mysystem-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');</script>
+  <script type="module" crossorigin src="./assets/index-CA0YTEkI.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DxdCqRR_.css">
+</head>
+<body>
+<header class="top">
+  <div class="logo">my<span>system</span></div>
+  <nav class="seg"><button class="on" data-t="group">Group</button><button data-t="single">Game</button></nav>
+  <form class="src" id="srcForm">
+    <input id="src" placeholder="Paste a Lichess or Chess.com game link, or a PGN" autocomplete="off" spellcheck="false">
+    <select id="depth" title="Engine depth: deeper is stronger but slower">
+      <option value="10">Fast</option><option value="12" selected>Normal</option><option value="14">Deep</option><option value="16">Deeper</option>
+    </select>
+    <button class="btn" type="submit">Analyse</button>
+  </form>
+  <div class="tools">
+    <button class="iconbtn" id="settingsBtn" title="Settings">⚙</button>
+    <button class="iconbtn" id="themeBtn" title="Toggle light / dark"></button>
+  </div>
+</header>
+<div class="bar"><i id="bar"></i></div>
+<div class="status" id="status"></div>
+
+<main id="nogame" class="nogame hidden">
+  <div class="welcome">
+    <b>No game open yet.</b><br>
+    Click a game card in the <b>Group</b> tab, or paste a Lichess or Chess.com link (or a PGN) above and press <b>Analyse</b>.
+    <div style="margin-top:14px"><button class="btn" data-example>See example game</button></div>
+  </div>
+</main>
+
+<main id="single" class="single hidden">
+  <section class="left">
+    <div class="player" id="pTop"><div class="nm"></div><div class="clk"></div></div>
+    <div id="board"></div>
+    <div class="player" id="pBot"><div class="nm"></div><div class="clk"></div></div>
+    <div class="navbtns">
+      <button data-nav="start" title="Start (Home)">⏮</button><button data-nav="prev" title="Back (←)">◀</button><button data-nav="next" title="Forward (→)">▶</button><button data-nav="end" title="End (End)">⏭</button><button id="flip" title="Flip board">⇅</button>
+    </div>
+    <div class="meta" id="meta"></div>
+  </section>
+  <section class="mid">
+    <div class="panel">
+      <div class="ph"><h4>Eval · sharpness</h4><div class="legend" id="lgEval"></div></div>
+      <div id="evalChart"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h4>Time</h4><div class="tg" id="timeTg"><button data-v="clocks" class="on">Clocks</button><button data-v="time">Time per move</button></div></div>
+      <div class="legend" id="lgTime"></div>
+      <div id="timeChart"></div>
+    </div>
+    <div class="panel help">
+      <b>How to read this.</b> The eval line is White's chance of winning (win %). Its colour shows how many of the engine's top 5 moves keep that evaluation: <span style="color:#c0262d">red</span> = only one move holds, <span style="color:#2f6db5">blue</span> = almost anything works. <b>?</b> and <b>??</b> mark mistakes and blunders. Hover a chart to preview that position on the board; click to jump there. The arrow on the board is the engine's best move.
+    </div>
+  </section>
+  <section class="moves"><table id="moves"></table></section>
+</main>
+
+<main id="group" class="group">
+  <aside class="side">
+    <h4>Group analysis</h4>
+    <div class="fld"><label>Site</label><select id="gSite"><option value="lichess">Lichess</option><option value="chess.com">Chess.com</option></select></div>
+    <div class="fld"><label>Username</label><input id="gUser" type="text" placeholder="your username" autocomplete="off" spellcheck="false"></div>
+    <div class="fld"><label>Time control</label><select id="gTc">
+      <option value="60+0">1+0</option><option value="120+1">2+1</option><option value="180+0">3+0</option><option value="180+2">3+2</option><option value="300+0">5+0</option><option value="300+3">5+3</option><option value="600+0" selected>10+0</option><option value="600+5">10+5</option><option value="900+10">15+10</option><option value="1800+0">30+0</option>
+    </select></div>
+    <div class="fld"><label>Games</label><select id="gN"><option value="3" selected>Last 3 (your last 3 opponents)</option><option value="10">Last 10</option><option value="25">Last 25</option><option value="50">Last 50</option></select></div>
+    <div class="fld"><label>Colour</label><select id="gColor"><option value="any">Both</option><option value="w">White</option><option value="b">Black</option></select></div>
+    <div class="fld"><label class="tog"><input type="checkbox" id="gRated" checked> Rated games only</label></div>
+    <div class="fld"><label class="tog"><input type="checkbox" id="gSkip" checked> Ignore moves 1–10 for accuracy</label></div>
+    <div class="fld"><label>Engine depth</label><select id="gDepth"><option value="8">Fast</option><option value="10" selected>Normal</option><option value="12">Deep</option></select></div>
+    <button class="btn wide" id="gRun">Analyse games</button>
+    <p class="hint">Lichess games that already have computer analysis use it directly. Everything else runs in your browser and is cached.</p>
+    <h4 class="sec">Opponent benchmark</h4>
+    <p class="hint">How accurate are your recent opponents in <i>their own</i> games as their clock runs down, compared with you? Uses the site, username, time control and depth above. Slow the first time (often 10–40 minutes), then cached.</p>
+    <div class="fld"><label>Your last … opponents</label><select id="bOpp"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option></select></div>
+    <div class="fld"><label>Games per player (you too)</label><select id="bN"><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option></select></div>
+    <button class="btn wide ghost" id="bRun">Run benchmark</button>
+  </aside>
+  <div id="gmain" class="gmain"></div>
+</main>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h3>Settings</h3>
+    <label>Your Lichess username<input id="sLichess" autocomplete="off" spellcheck="false"></label>
+    <label>Your Chess.com username<input id="sChesscom" autocomplete="off" spellcheck="false"></label>
+    <label>A move "holds the eval" if it is within
+      <select id="sThreshold"><option value="3">3%</option><option value="5" selected>5%</option><option value="10">10%</option></select> win % of the best move</label>
+    <p class="hint">Usernames decide which side is "you", and let Chess.com links be found in your game archive. Everything is stored only in this browser.</p>
+    <div class="row"><button class="btn" value="save">Save</button></div>
+  </form>
+</dialog>
+<footer>Runs entirely in your browser · Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPLv3) · Board: <a href="https://github.com/lichess-org/chessground">chessground</a> · Games from the public Lichess and Chess.com APIs</footer>
+</body>
+</html>
